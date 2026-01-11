@@ -1,0 +1,145 @@
+%%writefile BayAreaHousingPricePrediction.java
+import weka.core.*;
+import weka.classifiers.trees.RandomForest;
+import weka.classifiers.Classifier;
+import weka.core.converters.ConverterUtils.DataSource;
+import java.util.Scanner;
+
+public class BayAreaHousingPricePrediction {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        System.out.println("Welcome to Bay Area Housing Price Prediction!");
+
+        // Select city
+        System.out.println("Select a city from the California Bay Area:");
+        System.out.println("1. San Francisco");
+        System.out.println("2. San Jose");
+        System.out.println("3. Oakland");
+        System.out.println("4. Palo Alto");
+        System.out.println("5. Fremont");
+        System.out.print("Enter the city number: ");
+        int cityChoice = scanner.nextInt();
+        String city = getCityName(cityChoice);
+        if (city == null) {
+            System.out.println("Invalid city choice. Exiting program.");
+            return;
+        }
+
+        // Collect housing features
+        System.out.print("Enter Square Footage: ");
+        double squareFootage = scanner.nextDouble();
+
+        System.out.print("Enter Number of Bedrooms: ");
+        int bedrooms = scanner.nextInt();
+
+        System.out.print("Enter Number of Bathrooms: ");
+        int bathrooms = scanner.nextInt();
+
+        System.out.print("Enter Year Built: ");
+        int yearBuilt = scanner.nextInt();
+
+        System.out.print("Enter Distance to Downtown (miles): ");
+        double distanceToDowntown = scanner.nextDouble();
+
+        // Predict the price using machine learning model
+        try {
+            double predictedPrice = predictPrice(cityChoice, squareFootage, bedrooms, bathrooms, yearBuilt, distanceToDowntown);
+            // Display the predicted price
+            System.out.printf("Predicted Housing Price in %s: $%.2f\n", city, predictedPrice);
+        } catch (Exception e) {
+            System.out.println("Error during prediction: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Predicts the housing price based on input features and city using Random Forest model.
+     *
+     * @param cityChoice         The city selected by the user.
+     * @param squareFootage      Total square footage of the house.
+     * @param bedrooms           Number of bedrooms.
+     * @param bathrooms          Number of bathrooms.
+     * @param yearBuilt          Year the house was built.
+     * @param distanceToDowntown Distance to downtown in miles.
+     * @return Predicted price of the house.
+     */
+    private static double predictPrice(int cityChoice, double squareFootage, int bedrooms, int bathrooms, int yearBuilt, double distanceToDowntown) throws Exception {
+        // Load pre-trained Random Forest model
+        RandomForest randomForestModel = new RandomForest();
+
+        // Load the training data (in ARFF format)
+        Instances trainingData = loadTrainingData();
+
+        // Train the model
+        randomForestModel.buildClassifier(trainingData);
+
+        // Prepare the instance for prediction
+        Instance newInstance = createInstance(cityChoice, squareFootage, bedrooms, bathrooms, yearBuilt, distanceToDowntown, trainingData);
+
+        // Predict the price
+        double predictedPrice = randomForestModel.classifyInstance(newInstance);
+
+        return predictedPrice;
+    }
+
+    /**
+     * Loads training data (this can be from a real dataset or mock data).
+     *
+     * @return Instances (training data).
+     */
+    private static Instances loadTrainingData() throws Exception {
+        // Load the training data (ARFF file)
+        DataSource source = new DataSource("bay_area_housing_data.arff");
+        Instances data = source.getDataSet();
+
+        // Set the last column as the target variable (housing price)
+        data.setClassIndex(data.numAttributes() - 1);
+
+        return data;
+    }
+
+    /**
+     * Creates an instance based on user input to predict the housing price.
+     *
+     * @param cityChoice         The city selected by the user.
+     * @param squareFootage      Total square footage of the house.
+     * @param bedrooms           Number of bedrooms.
+     * @param bathrooms          Number of bathrooms.
+     * @param yearBuilt          Year the house was built.
+     * @param distanceToDowntown Distance to downtown in miles.
+     * @param trainingData       The training dataset to infer attributes.
+     * @return Instance ready for prediction.
+     */
+    private static Instance createInstance(int cityChoice, double squareFootage, int bedrooms, int bathrooms, int yearBuilt, double distanceToDowntown, Instances trainingData) {
+        double[] values = new double[trainingData.numAttributes()];
+
+        // Set feature values
+        values[0] = squareFootage;
+        values[1] = bedrooms;
+        values[2] = bathrooms;
+        values[3] = yearBuilt;
+        values[4] = distanceToDowntown;
+
+        Instance instance = new DenseInstance(1.0, values);
+        instance.setDataset(trainingData);
+
+        return instance;
+    }
+
+    /**
+     * Returns the city name based on the user's selection.
+     *
+     * @param cityChoice The city number selected by the user.
+     * @return The name of the city, or null if the choice is invalid.
+     */
+    private static String getCityName(int cityChoice) {
+        switch (cityChoice) {
+            case 1: return "San Francisco";
+            case 2: return "San Jose";
+            case 3: return "Oakland";
+            case 4: return "Palo Alto";
+            case 5: return "Fremont";
+            default: return null;
+        }
+    }
+}
